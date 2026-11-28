@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pausen</title>
+<meta name="description" content="Korte bevegelses- og pustepauser for arbeidsdagen.">
+<meta name="theme-color" content="#1f6b5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pausen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{color-scheme:light dark;
+  --bg:#f4f7f5;--card:#ffffff;--ink:#17302b;--mute:#4d625d;--line:#d6e2dd;
+  --acc:#1f6b5e;--acc-ink:#ffffff;--soft:#e3efe9;--warn:#7a4b00;--warn-bg:#fff4dc}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1a18;--card:#172623;--ink:#e8f2ee;--mute:#a9bdb7;--line:#2a3d39;
+  --acc:#5fc4ad;--acc-ink:#062520;--soft:#1d332e;--warn:#ffd88a;--warn-bg:#2e2513}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:620px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:30px;margin:8px 0 2px;letter-spacing:-.01em}
+h2{font-size:22px;margin:24px 0 10px}
+h3{font-size:18px;margin:0}
+p{margin:4px 0}
+.lead{color:var(--mute);margin-bottom:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:10px}
+.tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.track{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 8px;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-weight:600}
+.track .ic{font-size:30px;line-height:1}
+.track[aria-pressed=true]{border-color:var(--acc);background:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:10px}
+.sess{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:10px}
+.sess small{display:block;color:var(--mute);font-weight:400;font-size:15px}
+.sess b{font-size:18px}
+.go{flex:none;width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;font-size:22px}
+.hint{background:var(--soft);border-radius:12px;padding:10px 14px;margin-top:10px;font-weight:600}
+.stat{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.stat .n{font-size:28px;font-weight:700;color:var(--acc)}
+.tips{display:grid;gap:10px}
+.tip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:start}
+.tip .ic{font-size:24px;line-height:1.2}
+.tip p{color:var(--mute);font-size:15px}
+.settings{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.tog{min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.tog[aria-pressed=true]{border-color:var(--acc);background:var(--soft)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:10px}
+summary{font-weight:600;cursor:pointer;min-height:28px}
+details p,details li{color:var(--mute);font-size:15px}
+.demo{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:15px;margin-top:12px}
+.btn{min-height:48px;border:0;border-radius:14px;padding:10px 18px;font-weight:700;background:var(--acc);color:var(--acc-ink)}
+.btn.sec{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+/* Økt */
+#run{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:10}
+#run.on{display:flex}
+.rtop{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}
+.dots{display:flex;gap:6px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dots i.d{background:var(--acc)}
+.dots i.c{background:var(--acc);outline:2px solid var(--acc);outline-offset:2px}
+.rmid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 20px;text-align:center}
+.fig{width:min(68vw,300px);height:auto;color:var(--ink)}
+.rname{font-size:26px;font-weight:700;margin-top:8px}
+.rline{color:var(--mute);font-size:18px;max-width:420px}
+.timer{font-size:64px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:6px;color:var(--acc)}
+.bar{height:8px;width:min(80vw,360px);background:var(--line);border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc);width:0}
+.switch{margin-top:8px;font-weight:700;color:var(--acc);min-height:27px}
+.rbot{display:flex;gap:10px;padding:16px;justify-content:center;flex-wrap:wrap}
+.rbot .btn{min-width:120px}
+.breath{width:min(64vw,260px);aspect-ratio:1;border-radius:50%;background:var(--soft);display:grid;place-items:center;position:relative}
+.breath .ball{width:40%;height:40%;border-radius:50%;background:var(--acc);transition:transform 4s ease-in-out}
+.breath .word{position:absolute;bottom:-40px;left:0;right:0;font-size:24px;font-weight:700}
+.done .big{font-size:56px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){.breath .ball{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap" id="home">
+  <h1>Pausen</h1>
+  <p class="lead">Korte pauser for kroppen og hodet. Ett til fire minutter.</p>
+
+  <h2 id="hv">Hvordan er arbeidsdagen din?</h2>
+  <div class="tracks" role="group" aria-labelledby="hv">
+    <button class="track" data-t="fysisk" aria-pressed="false"><span class="ic" aria-hidden="true">🧹</span>Fysisk jobb</button>
+    <button class="track" data-t="kontor" aria-pressed="false"><span class="ic" aria-hidden="true">💻</span>Kontor</button>
+    <button class="track" data-t="pust" aria-pressed="false"><span class="ic" aria-hidden="true">🌬️</span>Pust og ro</button>
+  </div>
+
+  <section id="list" aria-live="polite"></section>
+
+  <div class="stat"><span>Pauser denne uka</span><span class="n" id="week">0</span></div>
+
+  <h2>Innstillinger</h2>
+  <div class="settings">
+    <button class="tog" id="tSpeak" aria-pressed="false">🔊 Les høyt</button>
+    <button class="tog" id="tBeep" aria-pressed="true">🔔 Lyd ved bytte</button>
+  </div>
+
+  <h2>Om appen</h2>
+  <p class="demo"><b>Demo.</b> Øvelsene er ikke gjennomgått av fysioterapeut ennå. Stopp hvis noe gjør vondt.</p>
+  <details>
+    <summary>Legg appen på hjemskjermen</summary>
+    <p><b>iPhone:</b> Åpne i Safari. Trykk Del-knappen, og velg «Legg til på Hjem-skjerm».</p>
+    <p><b>Android:</b> Åpne i Chrome. Trykk ⋮, og velg «Legg til på startskjermen».</p>
+  </details>
+  <details>
+    <summary>Personvern</summary>
+    <p>Appen sender ingenting noe sted. Ingen innlogging, ingen telling av besøk, ingen informasjonskapsler.</p>
+    <p>Valget ditt og antall pauser lagres bare i nettleseren på denne telefonen. Du kan slette det her:</p>
+    <p><button class="btn sec" id="reset">Slett det som er lagret</button></p>
+  </details>
+</main>
+
+<section id="run" aria-modal="true" role="dialog" aria-label="Pause">
+  <div class="rtop">
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <span id="count" class="sr" aria-live="polite"></span>
+    <button class="btn sec" id="stop">Avslutt</button>
+  </div>
+  <div class="rmid" id="stage"></div>
+  <div class="rbot" id="ctrl">
+    <button class="btn sec" id="pause">Pause</button>
+    <button class="btn" id="next">Neste</button>
+  </div>
+</section>
+
+<script>
+(function(){
+"use strict";
+/* ---------- Lagring (bare på enheten) ---------- */
+var KEY="pausen.v1";
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+var st=load(); if(!st.log)st.log=[]; if(st.beep===undefined)st.beep=true; if(st.speak===undefined)st.speak=false;
+
+/* ---------- Figurer ---------- */
+function F(){return{ // forfra
+  h:[100,38], s:[[100,54],[100,112]], sh:[[86,62],[100,57],[114,62]],
+  aL:[[86,62],[80,88],[78,112]], aR:[[114,62],[120,88],[122,112]],
+  lL:[[100,112],[92,148],[90,184]], lR:[[100,112],[108,148],[110,184]], x:[]}}
+function S(){return{ // fra siden, ansikt mot høyre
+  h:[104,38], s:[[100,54],[100,112]], sh:[[100,62],[100,62],[100,62]],
+  aL:[[100,62],[102,88],[104,112]], aR:[[100,62],[102,88],[104,112]],
+  lL:[[100,112],[101,148],[100,184]], lR:[[100,112],[99,148],[101,184]],
+  x:[[[104,38],[120,40]],[[100,184],[114,184]]]}}
+function cp(o){return JSON.parse(JSON.stringify(o))}
+function mv(pose,keys,dx,dy){keys.forEach(function(k){
+  if(k==="h"){pose.h=[pose.h[0]+dx,pose.h[1]+dy];return}
+  pose[k]=pose[k].map(function(p){return [p[0]+dx,p[1]+dy]})});return pose}
+function nose(p){p.x[0]=[[p.h[0],p.h[1]],[p.h[0]+16,p.h[1]+2]];return p}
+
+var P={};
+(function(){
+  var a,b;
+  // Skulderrulling
+  a=F(); b=F(); b.sh=[[86,54],[100,55],[114,54]]; mv(b,["aL","aR"],0,-8); P.skulder=[a,b];
+  // Åpne og klem
+  a=F(); a.aL=[[86,62],[80,86],[94,72]]; a.aR=[[114,62],[120,86],[106,72]];
+  b=F(); b.aL=[[86,62],[62,66],[62,40]]; b.aR=[[114,62],[138,66],[138,40]]; P.klem=[a,b];
+  // Hake inn (siden)
+  a=nose(S()); b=S(); b.h=[95,38]; b.s=[[97,54],[100,112]]; nose(b); P.hake=[a,b];
+  // Hendene bak ryggen
+  a=F(); b=F(); b.aL=[[86,62],[78,90],[98,116]]; b.aR=[[114,62],[122,90],[102,116]]; b.h=[100,35]; P.bryst=[a,b];
+  // Sidebøy
+  a=F(); a.aR=[[114,62],[116,38],[118,14]];
+  b=F(); b.s=[[90,58],[100,112]]; b.h=[83,42]; b.sh=[[78,68],[90,62],[103,58]];
+  b.aL=[[78,68],[74,92],[74,116]]; b.aR=[[103,58],[104,24],[78,10]]; P.side=[a,b];
+  // Len bakover (siden), hender på hofter
+  a=S(); a.aL=a.aR=[[100,62],[88,84],[100,106]]; nose(a);
+  b=S(); b.s=[[92,57],[100,112]]; b.h=[93,40]; b.sh=[[93,64],[93,64],[93,64]];
+  b.aL=b.aR=[[93,64],[82,86],[100,106]]; nose(b); P.bakover=[a,b];
+  // Underarm/håndledd (siden)
+  a=S(); a.aR=[[100,62],[124,63],[148,64]]; a.aL=[[100,62],[118,74],[146,72]]; nose(a);
+  a.x.push([[148,64],[153,78]]);
+  b=cp(a); b.x[2]=[[148,64],[150,81]]; b.aL=[[100,62],[118,76],[148,78]]; P.handledd=[a,b];
+  // Tåhev
+  a=F(); b=mv(F(),["h","s","sh","aL","aR"],0,-8);
+  b.lL=[[100,104],[92,142],[90,180]]; b.lR=[[100,104],[108,142],[110,180]]; P.taahev=[a,b];
+  // Armene mot taket
+  a=F(); b=F(); b.aL=[[86,62],[82,36],[80,10]]; b.aR=[[114,62],[118,36],[120,10]]; b.h=[100,36]; P.armeopp=[a,b];
+  // Se langt bort
+  a=nose(S()); a.look=true; b=cp(a); P.blikk=[a,b];
+  // Gå
+  a=S(); a.lL=[[100,112],[110,146],[116,182]]; a.lR=[[100,112],[94,148],[84,182]];
+  a.aL=[[100,62],[92,86],[88,108]]; a.aR=[[100,62],[108,86],[114,106]]; a.x[1]=[[84,182],[96,184]]; nose(a);
+  b=S(); b.lL=[[100,112],[94,148],[84,182]]; b.lR=[[100,112],[110,146],[116,182]];
+  b.aL=[[100,62],[108,86],[114,106]]; b.aR=[[100,62],[92,86],[88,108]]; b.x[1]=[[116,182],[128,184]]; nose(b); P.gaa=[a,b];
+})();
+
+function pts(arr){return arr.map(function(p){return p.join(",")}).join(" ")}
+var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function figure(id){
+  var A=P[id][0],B=P[id][1],dur="2.4s",o='<svg class="fig" viewBox="0 0 200 200" role="img" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">';
+  o+='<line x1="20" y1="190" x2="180" y2="190" stroke-width="3" opacity=".25"/>';
+  ["s","sh","aL","aR","lL","lR"].forEach(function(k){
+    var pa=pts(A[k]),pb=pts(B[k]);
+    o+='<polyline points="'+pa+'">'+(pa!==pb&&!reduce?'<animate attributeName="points" dur="'+dur+'" repeatCount="indefinite" values="'+pa+';'+pb+';'+pa+'" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>':'')+'</polyline>';
+  });
+  A.x.forEach(function(seg,i){var pa=pts(seg),pb=pts(B.x[i]||seg);
+    o+='<polyline stroke-width="5" points="'+pa+'">'+(pa!==pb&&!reduce?'<animate attributeName="points" dur="'+dur+'" repeatCount="indefinite" values="'+pa+';'+pb+';'+pa+'" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>':'')+'</polyline>';});
+  var ca=A.h.join(","),cb=B.h.join(",");
+  o+='<circle r="15" cx="'+A.h[0]+'" cy="'+A.h[1]+'" fill="currentColor" stroke="none">';
+  if(ca!==cb&&!reduce){o+='<animate attributeName="cx" dur="'+dur+'" repeatCount="indefinite" values="'+A.h[0]+';'+B.h[0]+';'+A.h[0]+'"/><animate attributeName="cy" dur="'+dur+'" repeatCount="indefinite" values="'+A.h[1]+';'+B.h[1]+';'+A.h[1]+'"/>';}
+  o+='</circle>';
+  if(A.look){o+='<line x1="122" y1="36" x2="196" y2="26" stroke-width="3" stroke-dasharray="6 8">'+(reduce?'':'<animate attributeName="stroke-dashoffset" from="28" to="0" dur="1.2s" repeatCount="indefinite"/>')+'</line>';}
+  return o+'</svg>';
+}
+
+/* ---------- Innhold ---------- */
+var EX={
+  skulder:{n:"Rull skuldrene",l:"Løft skuldrene opp, bakover og ned. Rolig."},
+  klem:{n:"Åpne og klem",l:"Løft armene. Press albuene bakover. Slipp."},
+  hake:{n:"Hake inn",l:"Trekk haken rett bakover. Hold litt. Slipp."},
+  bryst:{n:"Åpne brystet",l:"Hendene bak ryggen. Løft brystet. Pust rolig."},
+  side:{n:"Bøy til siden",l:"Én arm opp. Bøy rolig til siden.",sw:"Bytt side"},
+  bakover:{n:"Len bakover",l:"Hendene på hoftene. Len forsiktig bakover."},
+  handledd:{n:"Strekk underarmen",l:"Strekk armen. Bøy hånden ned med den andre hånden.",sw:"Bytt hånd"},
+  taahev:{n:"Opp på tærne",l:"Opp på tærne. Ned igjen. Rolig."},
+  armeopp:{n:"Strekk deg",l:"Reis deg. Strekk armene mot taket."},
+  blikk:{n:"Se langt bort",l:"Se ut av vinduet eller langt bort. Hvil øynene."},
+  gaa:{n:"Gå en runde",l:"Gå en kort runde. Hent vann eller gå i trappa."}
+};
+var SESS={
+  fysisk:{
+    hint:"Ferdig med en etasje? Ta 90 sekunder.",
+    list:[
+      {id:"mikro",n:"Mikropause",d:"90 sek · skuldre, nakke, legger",ex:[["skulder",30],["hake",30],["taahev",30]]},
+      {id:"hel",n:"Hel pause",d:"ca. 4 min · hele kroppen",ex:[["skulder",30],["klem",30],["hake",30],["bryst",20],["side",30],["bakover",20],["handledd",30],["taahev",30]]}
+    ],
+    tipsT:"Tips i jobben",
+    tips:[
+      ["🔁","Bytt hånd","Bytt mellom høyre og venstre hånd på moppen."],
+      ["📏","Riktig lengde på skaftet","Juster skaftet så du kan stå rett. Omtrent til mellom skulder og hake."],
+      ["🤲","Jobb nær kroppen","Ta korte tak. Hold albuene nær kroppen."],
+      ["🪜","Ikke over skulderhøyde","Bruk forlenger eller gardintrapp."],
+      ["🦵","Bøy i knærne","Når du løfter eller tømmer bøtter."],
+      ["🔀","Varier","Bytt mellom ulike oppgaver når du kan."]
+    ]},
+  kontor:{
+    hint:"Sittet i en time? Reis deg i to minutter.",
+    list:[
+      {id:"reis",n:"Reis deg",d:"2 min · strekk, nakke, øyne, gå",ex:[["armeopp",20],["skulder",20],["hake",20],["blikk",20],["gaa",40]]},
+      {id:"stol",n:"Ved pulten",d:"1 min · uten å gå fra plassen",ex:[["skulder",20],["hake",20],["blikk",20]]}
+    ],
+    tipsT:"Tips ved pulten",
+    tips:[
+      ["👀","20-20-20","Hvert 20. minutt: se 20 sekunder på noe langt unna."],
+      ["🖥️","Skjermen i øyehøyde","Toppen av skjermen omtrent i øyehøyde."],
+      ["🚶","Gå til kollegaen","Gå bort i stedet for å sende melding, når det passer."]
+    ]},
+  pust:{
+    hint:"Pust ut lenger enn du puster inn. Det roer kroppen.",
+    list:[
+      {id:"p1",n:"Rolig pust",d:"1 min · inn 4, ut 6",breath:6},
+      {id:"p3",n:"Lengre ro",d:"3 min · inn 4, ut 6",breath:18}
+    ],
+    tipsT:"Når passer det?",
+    tips:[
+      ["⏳","Før en vanskelig samtale","Ett minutt pust kan gjøre det lettere å tenke klart."],
+      ["🔚","Etter en tung oppgave","Ta et minutt før du begynner på neste."]
+    ]}
+};
+
+/* ---------- Hjem ---------- */
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function weekCount(){var now=new Date(),day=(now.getDay()+6)%7,m=new Date(now.getFullYear(),now.getMonth(),now.getDate()-day).getTime();
+  return st.log.filter(function(t){return t>=m}).length}
+function renderHome(){
+  document.querySelectorAll(".track").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.t===st.track?"true":"false")});
+  var L=$("list");
+  if(!st.track){L.innerHTML='<p class="card">Velg det som passer best. Du kan bytte når du vil.</p>';}
+  else{
+    var s=SESS[st.track],h='<p class="hint">'+esc(s.hint)+'</p><h2>Velg pause</h2>';
+    s.list.forEach(function(x){h+='<button class="sess" data-s="'+x.id+'"><span><b>'+esc(x.n)+'</b><small>'+esc(x.d)+'</small></span><span class="go" aria-hidden="true">▶</span></button>'});
+    h+='<h2>'+esc(s.tipsT)+'</h2><div class="tips">';
+    s.tips.forEach(function(t){h+='<div class="tip"><span class="ic" aria-hidden="true">'+t[0]+'</span><div><h3>'+esc(t[1])+'</h3><p>'+esc(t[2])+'</p></div></div>'});
+    L.innerHTML=h+'</div>';
+    L.querySelectorAll(".sess").forEach(function(b){b.onclick=function(){start(b.dataset.s)}});
+  }
+  $("week").textContent=weekCount();
+  $("tSpeak").setAttribute("aria-pressed",st.speak?"true":"false");
+  $("tBeep").setAttribute("aria-pressed",st.beep?"true":"false");
+}
+document.querySelectorAll(".track").forEach(function(b){b.onclick=function(){st.track=b.dataset.t;save();renderHome()}});
+$("tSpeak").onclick=function(){st.speak=!st.speak;save();renderHome();if(st.speak)say("Jeg leser høyt.")};
+$("tBeep").onclick=function(){st.beep=!st.beep;save();renderHome();if(st.beep)beep()};
+$("reset").onclick=function(){try{localStorage.removeItem(KEY)}catch(e){} st={log:[],beep:true,speak:false};renderHome()};
+
+/* ---------- Lyd og tale ---------- */
+var ac=null;
+function beep(){if(!st.beep)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=660;g.gain.setValueAtTime(.0001,ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(.25,ac.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.35);
+  o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.4)}catch(e){}}
+var voice=null;
+function pickVoice(){try{var v=speechSynthesis.getVoices();voice=v.find(function(x){return /^(nb|no|nn)/i.test(x.lang)})||null}catch(e){}}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(t){if(!st.speak||!("speechSynthesis" in window))return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="nb-NO";if(voice)u.voice=voice;u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- Økt ---------- */
+var run=null,tick=null,lock=null;
+function wake(on){try{if(on&&navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){lock=l}).catch(function(){});else if(lock){lock.release();lock=null}}catch(e){}}
+function find(id){var r=null;Object.keys(SESS).forEach(function(k){SESS[k].list.forEach(function(x){if(x.id===id)r=x})});return r}
+function start(id){
+  var s=find(id);if(!s)return;
+  run={s:s,i:0,left:0,total:0,paused:false,phase:0};
+  $("run").classList.add("on");document.body.style.overflow="hidden";wake(true);
+  $("pause").textContent="Pause";$("ctrl").style.display="";$("next").textContent=s.breath?"Ferdig":"Neste";
+  if(s.breath){startBreath()}else{show()}
+  $("stop").focus();
+}
+function dots(){var n=run.s.ex.length,h="";for(var k=0;k<n;k++)h+='<i class="'+(k<run.i?"d":k===run.i?"c":"")+'"></i>';$("dots").innerHTML=h}
+function fmt(s){var m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r}
+function show(){
+  var e=run.s.ex[run.i],id=e[0],x=EX[id];run.left=run.total=e[1];run.sw=false;
+  dots();
+  $("stage").innerHTML=figure(id)+'<div class="rname">'+esc(x.n)+'</div><p class="rline">'+esc(x.l)+'</p><div class="timer" id="tm">'+fmt(run.left)+'</div><div class="bar"><i id="br"></i></div><div class="switch" id="sw"></div>';
+  $("count").textContent="Øvelse "+(run.i+1)+" av "+run.s.ex.length+": "+x.n;
+  say(x.n+". "+x.l);
+  clearInterval(tick);tick=setInterval(step,1000);
+}
+function step(){
+  if(run.paused)return;
+  run.left--;
+  var e=run.s.ex[run.i],x=EX[e[0]];
+  if(x.sw&&!run.sw&&run.left<=Math.floor(run.total/2)){run.sw=true;$("sw").textContent=x.sw;beep();say(x.sw)}
+  if(run.left<=0){beep();next();return}
+  $("tm").textContent=fmt(run.left);$("br").style.width=(100*(run.total-run.left)/run.total)+"%";
+}
+function next(){
+  if(run.s.breath){finish();return}
+  run.i++; if(run.i>=run.s.ex.length){finish()}else{show()}
+}
+function startBreath(){
+  var cycles=run.s.breath;run.cyc=0;run.left=cycles*10;run.total=run.left;
+  $("dots").innerHTML="";
+  $("stage").innerHTML='<div class="breath"><div class="ball" id="ball"></div><div class="word" id="bw">Pust inn</div></div><div class="timer" id="tm" style="margin-top:52px">'+fmt(run.left)+'</div><p class="rline">Følg sirkelen. Inn gjennom nesen, ut gjennom munnen.</p>';
+  $("count").textContent="Rolig pust";
+  run.t=0;breathPhase();clearInterval(tick);tick=setInterval(function(){
+    if(run.paused)return;run.left--;run.t++;$("tm").textContent=fmt(Math.max(run.left,0));
+    if(run.left<=0){finish();return}
+    if(run.t%10===0||run.t%10===4)breathPhase();
+  },1000);
+}
+function breathPhase(){
+  var inn=(run.t%10)<4,b=$("ball"),w=$("bw");if(!b)return;
+  b.style.transitionDuration=(inn?4:6)+"s";
+  b.style.transform=inn?"scale(2.1)":"scale(1)";
+  w.textContent=inn?"Pust inn":"Pust ut";
+  say(inn?"Inn":"Ut");
+}
+function finish(){
+  clearInterval(tick);wake(false);
+  st.log.push(Date.now());if(st.log.length>200)st.log=st.log.slice(-200);save();
+  $("dots").innerHTML="";$("ctrl").style.display="none";
+  $("stage").innerHTML='<div class="done"><div class="big" aria-hidden="true">✓</div><div class="rname">Bra! Pausen er ferdig.</div><p class="rline">Pauser denne uka: '+weekCount()+'</p><p style="margin-top:20px"><button class="btn" id="back">Tilbake</button></p></div>';
+  $("count").textContent="Pausen er ferdig";say("Bra! Pausen er ferdig.");
+  $("back").onclick=close;$("back").focus();
+}
+function close(){clearInterval(tick);wake(false);try{speechSynthesis.cancel()}catch(e){}
+  $("run").classList.remove("on");document.body.style.overflow="";run=null;renderHome()}
+$("stop").onclick=close;
+$("next").onclick=function(){if(run){beep();next()}};
+$("pause").onclick=function(){if(!run)return;run.paused=!run.paused;$("pause").textContent=run.paused?"Fortsett":"Pause";
+  var sv=document.querySelector("#stage svg");if(sv&&sv.pauseAnimations){run.paused?sv.pauseAnimations():sv.unpauseAnimations()}};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&run)close()});
+
+renderHome();
+})();
+</script>
+</body>
+</html>
