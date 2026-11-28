@@ -85,6 +85,22 @@ fieldset.times{border:0;padding:0;margin:14px 0 0;display:grid;grid-template-col
 fieldset.times legend{font-weight:600;padding:0}
 fieldset.times label{font-weight:400;font-variant-numeric:tabular-nums}
 .small{color:var(--mute);font-size:14px;margin-top:8px}
+.ovl{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:9;display:none}
+.ovl.on{display:block}
+input[type=text],input:not([type]),input[type=time]{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px}
+#bName{width:100%}
+.bx{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.thumb{width:56px;height:56px;color:var(--ink);background:var(--card);border-radius:10px}
+.bx .acts{display:flex;gap:6px}
+.mini{min-height:44px;min-width:44px;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.mini.add{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.sel{padding:0;margin:0;list-style:none}
+.sel li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.sel select{width:auto;margin:0}
+.trow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.mine{display:flex;gap:8px;align-items:stretch}
+.mine .sess{flex:1}
+.mine .mini{margin-top:10px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){.breath .ball{transition:none}}
 </style>
@@ -119,18 +135,10 @@ fieldset.times label{font-weight:400;font-variant-numeric:tabular-nums}
   <div class="card">
     <p>Få et varsel fra telefonens kalender. Trykker du på lenken i varselet, starter pausen med en gang.</p>
     <label for="rType">Hva vil du minnes på?</label>
-    <select id="rType">
-      <option value="mikro">Mikropause, 90 sek (fysisk jobb)</option>
-      <option value="hel">Hel pause, 4 min (fysisk jobb)</option>
-      <option value="reis">Reis deg, 2 min (kontor)</option>
-      <option value="p1">Rolig pust, 1 min</option>
-    </select>
-    <fieldset class="times"><legend>Når? Velg ett eller flere tidspunkt</legend>
-      <label><input type="checkbox" value="09:30"> 09:30</label>
-      <label><input type="checkbox" value="11:00" checked> 11:00</label>
-      <label><input type="checkbox" value="13:30" checked> 13:30</label>
-      <label><input type="checkbox" value="15:00"> 15:00</label>
-    </fieldset>
+    <select id="rType"></select>
+    <p style="margin-top:14px;font-weight:600">Når?</p>
+    <div id="rTimes"></div>
+    <p><button class="btn sec" id="rAdd">＋ Legg til tidspunkt</button></p>
     <label><input type="checkbox" id="rWeek" checked> Bare hverdager</label>
     <p><button class="btn" id="rMake">Legg til i kalenderen</button></p>
     <p class="small">Du får én fil som kalenderen åpner. Påminnelsene vises ikke som opptatt i kalenderen. Du sletter dem i kalenderen når du vil.</p>
@@ -150,6 +158,20 @@ fieldset.times label{font-weight:400;font-variant-numeric:tabular-nums}
     <p><button class="btn sec" id="reset">Slett det som er lagret</button></p>
   </details>
 </main>
+
+<section id="bld" class="ovl" role="dialog" aria-modal="true" aria-labelledby="bT">
+  <div class="wrap">
+    <div class="rtop" style="padding:0"><h1 id="bT" style="font-size:26px">Lag din egen pause</h1><button class="btn sec" id="bClose">Lukk</button></div>
+    <label for="bName">Navn på pausen</label>
+    <input id="bName" maxlength="40" placeholder="Min pause">
+    <h2>Din pause <small id="bTot" class="small"></small></h2>
+    <ol id="bSel" class="sel"></ol>
+    <p id="bEmpty" class="small">Legg til øvelser fra banken under.</p>
+    <p><button class="btn" id="bSave">Lagre pausen</button></p>
+    <h2>Øvelsesbank</h2>
+    <div id="bBank"></div>
+  </div>
+</section>
 
 <section id="run" aria-modal="true" role="dialog" aria-label="Pause">
   <div class="rtop">
@@ -171,7 +193,7 @@ fieldset.times label{font-weight:400;font-variant-numeric:tabular-nums}
 var KEY="pausen.v1";
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
-var st=load(); if(!st.log)st.log=[]; if(st.beep===undefined)st.beep=true; if(st.speak===undefined)st.speak=false;
+var st=load(); if(!st.log)st.log=[]; if(st.beep===undefined)st.beep=true; if(st.speak===undefined)st.speak=false; if(!st.custom)st.custom=[]; if(!st.times)st.times=["11:00","13:30"];
 
 /* ---------- Figurer ---------- */
 function F(){return{ // forfra
@@ -225,12 +247,39 @@ var P={};
   a.aL=[[100,62],[92,86],[88,108]]; a.aR=[[100,62],[108,86],[114,106]]; a.x[1]=[[84,182],[96,184]]; nose(a);
   b=S(); b.lL=[[100,112],[94,148],[84,182]]; b.lR=[[100,112],[110,146],[116,182]];
   b.aL=[[100,62],[108,86],[114,106]]; b.aR=[[100,62],[92,86],[88,108]]; b.x[1]=[[116,182],[128,184]]; nose(b); P.gaa=[a,b];
+  // Øre mot skulder
+  a=F(); b=F(); b.h=[87,43]; b.s=[[97,55],[100,112]]; P.nakketoy=[a,b];
+  // Hake mot brystet (siden)
+  a=nose(S()); b=S(); b.h=[110,52]; b.s=[[103,57],[100,112]]; nose(b); P.nakkebak=[a,b];
+  // Arm over brystet
+  a=F(); a.aR=[[114,62],[98,72],[78,68]]; a.aL=[[86,62],[74,86],[94,74]];
+  b=F(); b.aR=[[114,62],[96,74],[72,70]]; b.aL=[[86,62],[72,88],[92,77]]; P.skulderbak=[a,b];
+  // Armløft til siden
+  a=F(); b=F(); b.aL=[[86,62],[64,62],[42,62]]; b.aR=[[114,62],[136,62],[158,62]]; P.armlofte=[a,b];
+  // Push mot veggen (siden)
+  a={h:[140,44],s:[[134,58],[112,118]],sh:[[132,64],[132,64],[132,64]],aL:[[132,64],[152,66],[171,68]],aR:[[132,64],[152,66],[171,68]],
+     lL:[[112,118],[104,150],[96,184]],lR:[[112,118],[102,151],[94,184]],x:[[],[[96,184],[108,184]],[[174,16],[174,190]]]}; nose(a);
+  b={h:[150,52],s:[[144,66],[114,120]],sh:[[142,72],[142,72],[142,72]],aL:[[142,72],[150,94],[171,76]],aR:[[142,72],[150,94],[171,76]],
+     lL:[[114,120],[105,152],[96,184]],lR:[[114,120],[103,153],[94,184]],x:[[],[[96,184],[108,184]],[[174,16],[174,190]]]}; nose(b); P.veggpush=[a,b];
+  // Reis deg fra stolen (siden)
+  var chair=[[[62,132],[94,132]],[[62,132],[62,86]],[[64,132],[64,188]],[[92,132],[92,188]]];
+  a={h:[104,56],s:[[98,72],[86,128]],sh:[[98,78],[98,78],[98,78]],aL:[[98,78],[114,86],[126,80]],aR:[[98,78],[114,86],[126,80]],
+     lL:[[86,128],[120,128],[120,184]],lR:[[86,128],[118,130],[118,184]],x:[[],[[120,184],[132,184]]].concat(chair)}; nose(a);
+  b={h:[108,38],s:[[104,54],[100,112]],sh:[[104,60],[104,60],[104,60]],aL:[[104,60],[120,70],[134,66]],aR:[[104,60],[120,70],[134,66]],
+     lL:[[100,112],[112,148],[120,184]],lR:[[100,112],[110,149],[118,184]],x:[[],[[120,184],[132,184]]].concat(chair)}; nose(b); P.stolreis=[a,b];
+  // Gå i trappa (siden)
+  var stairs=[[[14,190],[76,190],[76,172],[128,172],[128,154],[190,154]],[[36,118],[186,82]]];
+  a={h:[104,38],s:[[100,54],[96,112]],sh:[[100,60],[100,60],[100,60]],aL:[[100,60],[92,84],[90,108]],aR:[[100,60],[110,84],[118,100]],
+     lL:[[96,112],[114,140],[112,170]],lR:[[96,112],[88,150],[74,188]],x:[[],[[112,170],[124,170]]].concat(stairs)}; nose(a);
+  b={h:[116,26],s:[[112,42],[108,100]],sh:[[112,48],[112,48],[112,48]],aL:[[112,48],[120,72],[128,88]],aR:[[112,48],[104,72],[100,96]],
+     lL:[[108,100],[113,136],[112,170]],lR:[[108,100],[100,132],[106,154]],x:[[],[[112,170],[124,170]]].concat(stairs)}; nose(b); P.trapp=[a,b];
 })();
 
 function pts(arr){return arr.map(function(p){return p.join(",")}).join(" ")}
-var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
-function figure(id){
-  var A=P[id][0],B=P[id][1],dur="2.4s",o='<svg class="fig" viewBox="0 0 200 200" role="img" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">';
+var reduceM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function figure(id,thumb){
+  var reduce=thumb||reduceM;
+  var A=P[id][0],B=P[id][1],dur="2.4s",o='<svg class="'+(thumb?"thumb":"fig")+'" viewBox="0 0 200 200" role="img" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">';
   o+='<line x1="20" y1="190" x2="180" y2="190" stroke-width="3" opacity=".25"/>';
   ["s","sh","aL","aR","lL","lR"].forEach(function(k){
     var pa=pts(A[k]),pb=pts(B[k]);
@@ -258,8 +307,22 @@ var EX={
   taahev:{n:"Opp på tærne",l:"Opp på tærne. Ned igjen. Rolig."},
   armeopp:{n:"Strekk deg",l:"Reis deg. Strekk armene mot taket."},
   blikk:{n:"Se langt bort",l:"Se ut av vinduet eller langt bort. Hvil øynene."},
-  gaa:{n:"Gå en runde",l:"Gå en kort runde. Hent vann eller gå i trappa."}
+  gaa:{n:"Gå en runde",l:"Gå en kort runde. Hent vann eller gå bort til en kollega."},
+  nakketoy:{n:"Øre mot skulder",l:"Senk øret rolig mot skulderen. Pust rolig.",sw:"Bytt side"},
+  nakkebak:{n:"Hake mot brystet",l:"Senk haken rolig mot brystet. Hold skuldrene nede."},
+  skulderbak:{n:"Arm over brystet",l:"Strekk armen over brystet. Press den inn med den andre armen.",sw:"Bytt arm"},
+  armlofte:{n:"Armløft til siden",l:"Løft armene til skulderhøyde. Senk rolig. Gjerne med to vannflasker."},
+  veggpush:{n:"Push mot veggen",l:"Hendene på veggen. Bøy armene, og press deg ut igjen."},
+  stolreis:{n:"Reis deg fra stolen",l:"Reis deg og sett deg igjen. Rolig, uten å bruke hendene."},
+  trapp:{n:"Gå i trappa",l:"Gå opp en eller to etasjer i ditt tempo. Hold i rekkverket."}
 };
+var BANK=[
+  ["Nakke og skuldre",["skulder","hake","nakketoy","nakkebak","klem","skulderbak","armlofte"]],
+  ["Rygg og bryst",["bryst","side","bakover","veggpush"]],
+  ["Armer og hender",["handledd"]],
+  ["Bein og bevegelse",["taahev","stolreis","gaa","trapp","armeopp"]],
+  ["Øyne",["blikk"]]
+];
 var SESS={
   fysisk:{
     hint:"Ferdig med en etasje? Ta 90 sekunder.",
@@ -277,16 +340,20 @@ var SESS={
       ["🔀","Varier","Bytt mellom ulike oppgaver når du kan."]
     ]},
   kontor:{
-    hint:"Sittet i en time? Reis deg i to minutter.",
+    hint:"Sittet i 30 til 45 minutter? Reis deg litt.",
     list:[
+      {id:"stol",n:"Ved pulten",d:"1 min · uten å gå fra plassen",ex:[["skulder",20],["hake",20],["blikk",20]]},
       {id:"reis",n:"Reis deg",d:"2 min · strekk, nakke, øyne, gå",ex:[["armeopp",20],["skulder",20],["hake",20],["blikk",20],["gaa",40]]},
-      {id:"stol",n:"Ved pulten",d:"1 min · uten å gå fra plassen",ex:[["skulder",20],["hake",20],["blikk",20]]}
+      {id:"trappen",n:"Trappepausen",d:"ca. 3 min · strekk og en tur i trappa",ex:[["armeopp",20],["trapp",120],["skulder",20],["blikk",20]]},
+      {id:"styrke",n:"Sterkere nakke og skuldre",d:"ca. 3 min · styrke uten utstyr",ex:[["armlofte",40],["skulder",20],["veggpush",40],["nakkebak",30],["nakketoy",40]]},
+      {id:"lang",n:"Lang pause",d:"ca. 9 min · hele kroppen",ex:[["armeopp",30],["skulder",30],["hake",30],["nakketoy",40],["skulderbak",40],["armlofte",40],["veggpush",40],["stolreis",40],["bryst",30],["side",40],["handledd",40],["blikk",20],["taahev",30],["gaa",60]]}
     ],
     tipsT:"Tips ved pulten",
     tips:[
       ["👀","20-20-20","Hvert 20. minutt: se 20 sekunder på noe langt unna."],
       ["🖥️","Skjermen i øyehøyde","Toppen av skjermen omtrent i øyehøyde."],
-      ["🚶","Gå til kollegaen","Gå bort i stedet for å sende melding, når det passer."]
+      ["🚶","Gå til kollegaen","Gå bort i stedet for å sende melding, når det passer."],
+      ["🪜","Ta trappa","Velg trappa i stedet for heisen. Noen etasjer gjør en forskjell."]
     ]},
   pust:{
     hint:"Pust ut lenger enn du puster inn. Det roer kroppen.",
@@ -316,8 +383,15 @@ function renderHome(){
     h+='<h2>'+esc(s.tipsT)+'</h2><div class="tips">';
     s.tips.forEach(function(t){h+='<div class="tip"><span class="ic" aria-hidden="true">'+t[0]+'</span><div><h3>'+esc(t[1])+'</h3><p>'+esc(t[2])+'</p></div></div>'});
     L.innerHTML=h+'</div>';
-    L.querySelectorAll(".sess").forEach(function(b){b.onclick=function(){start(b.dataset.s)}});
   }
+  var M='<h2>Mine pauser</h2>';
+  st.custom.forEach(function(x){M+='<div class="mine"><button class="sess" data-s="'+x.id+'"><span><b>'+esc(x.n)+'</b><small>'+dur(secs(x.ex))+' · '+x.ex.length+' øvelser</small></span><span class="go" aria-hidden="true">▶</span></button><button class="mini" data-edit="'+x.id+'" aria-label="Endre '+esc(x.n)+'">Endre</button></div>'});
+  M+='<button class="btn sec" id="bOpen" style="margin-top:10px;width:100%">＋ Lag din egen pause fra øvelsesbanken</button>';
+  L.insertAdjacentHTML("beforeend",M);
+  L.querySelectorAll(".sess").forEach(function(b){b.onclick=function(){start(b.dataset.s)}});
+  L.querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){openB(b.dataset.edit)}});
+  $("bOpen").onclick=function(){openB(null)};
+  renderRem();
   $("week").textContent=weekCount();
   $("tSpeak").setAttribute("aria-pressed",st.speak?"true":"false");
   $("tBeep").setAttribute("aria-pressed",st.beep?"true":"false");
@@ -341,7 +415,11 @@ function say(t){if(!st.speak||!("speechSynthesis" in window))return;try{speechSy
 /* ---------- Økt ---------- */
 var run=null,tick=null,lock=null;
 function wake(on){try{if(on&&navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){lock=l}).catch(function(){});else if(lock){lock.release();lock=null}}catch(e){}}
-function find(id){var r=null;Object.keys(SESS).forEach(function(k){SESS[k].list.forEach(function(x){if(x.id===id)r=x})});return r}
+var TEMP={};
+function allSess(){var a=[];Object.keys(SESS).forEach(function(k){SESS[k].list.forEach(function(x){a.push(x)})});return a.concat(st.custom)}
+function find(id){if(TEMP[id])return TEMP[id];var r=null;allSess().forEach(function(x){if(x.id===id)r=x});return r}
+function secs(ex){return ex.reduce(function(t,e){return t+e[1]},0)}
+function dur(t){return t<60?t+" sek":(t%60?"ca. "+Math.round(t/60):t/60)+" min"}
 function start(id){
   var s=find(id);if(!s)return;
   run={s:s,i:0,left:0,total:0,paused:false,phase:0};
@@ -399,7 +477,7 @@ function finish(){
   $("back").onclick=close;$("back").focus();
 }
 function close(){clearInterval(tick);wake(false);try{speechSynthesis.cancel()}catch(e){}
-  $("run").classList.remove("on");document.body.style.overflow="";run=null;renderHome()}
+  $("run").classList.remove("on");document.body.style.overflow=$("bld").classList.contains("on")?"hidden":"";run=null;renderHome()}
 $("stop").onclick=close;
 $("next").onclick=function(){if(run){beep();next()}};
 $("pause").onclick=function(){if(!run)return;run.paused=!run.paused;$("pause").textContent=run.paused?"Fortsett":"Pause";
@@ -420,10 +498,29 @@ function ready(id){
 /* ---------- Påminnelser som kalenderfil (ingen server) ---------- */
 function icsEsc(t){return String(t).replace(/\\/g,"\\\\").replace(/[,;]/g,function(c){return"\\"+c}).replace(/\n/g,"\\n")}
 function pad(n){return(n<10?"0":"")+n}
+function renderRem(){
+  var sel=$("rType"),cur=sel.value||st.rType||"mikro",h="";
+  [["Fysisk jobb","fysisk"],["Kontor","kontor"],["Pust og ro","pust"]].forEach(function(g){h+='<optgroup label="'+g[0]+'">';
+    SESS[g[1]].list.forEach(function(x){h+='<option value="'+x.id+'">'+esc(x.n)+' ('+esc(x.d.split(" · ")[0])+')</option>'});h+='</optgroup>'});
+  if(st.custom.length){h+='<optgroup label="Mine pauser">';st.custom.forEach(function(x){h+='<option value="'+x.id+'">'+esc(x.n)+'</option>'});h+='</optgroup>'}
+  sel.innerHTML=h;sel.value=find(cur)?cur:"mikro";
+  var T=$("rTimes");T.innerHTML="";
+  st.times.forEach(function(t,k){var r=document.createElement("div");r.className="trow";
+    r.innerHTML='<label class="sr" for="tm'+k+'">Tidspunkt '+(k+1)+'</label><input type="time" id="tm'+k+'" value="'+t+'" step="300"><button class="mini" aria-label="Fjern tidspunkt '+t+'">Fjern</button>';
+    r.querySelector("input").onchange=function(e){st.times[k]=e.target.value;save()};
+    r.querySelector("button").onclick=function(){st.times.splice(k,1);save();renderRem()};
+    T.appendChild(r)});
+}
+$("rType").onchange=function(){st.rType=$("rType").value;save()};
+$("rAdd").onclick=function(){var last=st.times[st.times.length-1]||"10:00",h=(parseInt(last,10)+2)%24;st.times.push(pad(h)+":"+last.slice(3));save();renderRem();
+  var ins=$("rTimes").querySelectorAll("input");ins[ins.length-1].focus()};
+function shareUrl(s){var base=location.origin+location.pathname;
+  if(SESS_IDS[s.id])return base+"?s="+s.id;
+  return base+"?e="+s.ex.map(function(e){return e[0]+"."+e[1]}).join(",")+"&n="+encodeURIComponent(s.n)}
 function makeIcs(){
-  var id=$("rType").value,s=find(id),times=[].slice.call(document.querySelectorAll(".times input:checked")).map(function(i){return i.value});
-  if(!times.length){alert("Velg minst ett tidspunkt.");return}
-  var url=location.origin+location.pathname+"?s="+id,now=new Date(),sd=new Date(now);
+  var id=$("rType").value,s=find(id),times=st.times.filter(function(t){return /^\d\d:\d\d$/.test(t)}).filter(function(t,i,a){return a.indexOf(t)===i}).sort();
+  if(!times.length){alert("Legg til minst ett tidspunkt.");return}
+  var url=shareUrl(s),now=new Date(),sd=new Date(now);
   if($("rWeek").checked){while(sd.getDay()===0||sd.getDay()===6)sd.setDate(sd.getDate()+1)}
   var d=sd.getFullYear()+pad(sd.getMonth()+1)+pad(sd.getDate()),
       stamp=now.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),
@@ -462,7 +559,47 @@ $("instNo").onclick=function(){st.instNo=true;save();hideInst()};
 window.addEventListener("appinstalled",hideInst);
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){})}
 
+/* ---------- Lag din egen pause ---------- */
+var SESS_IDS={};Object.keys(SESS).forEach(function(k){SESS[k].list.forEach(function(x){SESS_IDS[x.id]=1})});
+var B={id:null,ex:[]};
+function openB(id){var c=id?find(id):null;B={id:id,ex:c?cp(c.ex):[]};$("bName").value=c?c.n:"";
+  renderB();$("bld").classList.add("on");document.body.style.overflow="hidden";$("bName").focus()}
+function closeB(){$("bld").classList.remove("on");document.body.style.overflow="";renderHome()}
+function renderB(){
+  var L=$("bSel");L.innerHTML="";
+  B.ex.forEach(function(e,k){var li=document.createElement("li"),o="";
+    [15,20,30,45,60,90,120].forEach(function(v){o+='<option value="'+v+'"'+(v===e[1]?" selected":"")+'>'+dur(v)+'</option>'});
+    li.innerHTML='<span><b>'+(k+1)+'.</b> '+esc(EX[e[0]].n)+'</span><select aria-label="Varighet for '+esc(EX[e[0]].n)+'">'+o+'</select><button class="mini" aria-label="Flytt opp"'+(k?'':' disabled')+'>↑</button><button class="mini" aria-label="Fjern '+esc(EX[e[0]].n)+'">✕</button>';
+    li.querySelector("select").onchange=function(ev){e[1]=+ev.target.value;tot()};
+    var bt=li.querySelectorAll("button");
+    bt[0].onclick=function(){if(!k)return;var t=B.ex[k-1];B.ex[k-1]=B.ex[k];B.ex[k]=t;renderB()};
+    bt[1].onclick=function(){B.ex.splice(k,1);renderB()};
+    L.appendChild(li)});
+  $("bEmpty").hidden=B.ex.length>0;$("bSave").disabled=!B.ex.length;
+  if(B.id&&!$("bDel")){$("bSave").insertAdjacentHTML("afterend",' <button class="btn sec" id="bDel">Slett pausen</button>');
+    $("bDel").onclick=function(){if(!confirm("Slette denne pausen?"))return;st.custom=st.custom.filter(function(x){return x.id!==B.id});save();closeB()}}
+  if(!B.id&&$("bDel"))$("bDel").remove();
+  tot();
+}
+function tot(){$("bTot").textContent=B.ex.length?"· "+dur(secs(B.ex)):""}
+function renderBank(){
+  var h="";BANK.forEach(function(g){h+='<h3 style="margin-top:16px">'+esc(g[0])+'</h3>';
+    g[1].forEach(function(id){h+='<div class="bx">'+figure(id,true)+'<div><b>'+esc(EX[id].n)+'</b><p class="small" style="margin:0">'+esc(EX[id].l)+'</p></div><div class="acts"><button class="mini" data-try="'+id+'" aria-label="Prøv '+esc(EX[id].n)+'">Prøv</button><button class="mini add" data-add="'+id+'" aria-label="Legg til '+esc(EX[id].n)+'">＋</button></div></div>'})});
+  $("bBank").innerHTML=h;
+  $("bBank").querySelectorAll("[data-add]").forEach(function(b){b.onclick=function(){B.ex.push([b.dataset.add,EX[b.dataset.add].sw?40:30]);renderB();
+    b.textContent="✓";setTimeout(function(){b.textContent="＋"},900)}});
+  $("bBank").querySelectorAll("[data-try]").forEach(function(b){b.onclick=function(){var id=b.dataset.try;TEMP.prov={id:"prov",n:EX[id].n,ex:[[id,30]]};start("prov")}});
+}
+$("bClose").onclick=closeB;
+$("bSave").onclick=function(){if(!B.ex.length)return;var n=$("bName").value.trim()||"Min pause";
+  if(B.id){st.custom.forEach(function(x){if(x.id===B.id){x.n=n;x.ex=B.ex}})}else{st.custom.push({id:"c"+Date.now().toString(36),n:n,ex:B.ex})}
+  save();closeB()};
+renderBank();
+
 renderHome();
+try{var U=new URLSearchParams(location.search),E=U.get("e");
+  if(E){var ex=E.split(",").map(function(t){var p=t.split(".");return[p[0],Math.min(300,Math.max(5,parseInt(p[1],10)||30))]}).filter(function(e){return EX[e[0]]}).slice(0,30);
+    if(ex.length){TEMP.lenke={id:"lenke",n:(U.get("n")||"Din pause").slice(0,40),d:dur(secs(ex))+" · "+ex.length+" øvelser",ex:ex};ready("lenke")}}}catch(e){}
 try{var q=new URLSearchParams(location.search).get("s");if(q&&find(q))ready(q)}catch(e){}
 })();
 </script>
