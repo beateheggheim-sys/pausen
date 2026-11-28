@@ -1,6 +1,6 @@
 # Pausen
 
-Demo: korte bevegelses- og pustepauser for arbeidsdagen. Tre spor: fysisk jobb, kontor, pust og ro.
+Demo: korte bevegelses- og pustepauser for arbeidsdagen. Fire spor etter behov: Løsne opp, Mer futt, Ved pulten, Pust og ro. Tips for kontor og for renhold og fysisk jobb.
 
 - Statisk nettside for GitHub Pages. Ingen server.
 - Ingen telling av besøk, ingen eksterne skrifter, ingen informasjonskapsler. Siden henter ingenting utenfra.
