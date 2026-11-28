@@ -76,6 +76,15 @@ details p,details li{color:var(--mute);font-size:15px}
 .breath .ball{width:40%;height:40%;border-radius:50%;background:var(--acc);transition:transform 4s ease-in-out}
 .breath .word{position:absolute;bottom:-40px;left:0;right:0;font-size:24px;font-weight:700}
 .done .big{font-size:56px}
+.install{background:var(--soft);border:2px solid var(--acc);border-radius:16px;padding:14px 16px;margin:8px 0 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+label{display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;width:100%;margin-top:4px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+fieldset.times{border:0;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+fieldset.times legend{font-weight:600;padding:0}
+fieldset.times label{font-weight:400;font-variant-numeric:tabular-nums}
+.small{color:var(--mute);font-size:14px;margin-top:8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){.breath .ball{transition:none}}
 </style>
@@ -84,6 +93,10 @@ details p,details li{color:var(--mute);font-size:15px}
 <main class="wrap" id="home">
   <h1>Pausen</h1>
   <p class="lead">Korte pauser for kroppen og hodet. Ett til fire minutter.</p>
+  <div class="install" id="inst" hidden>
+    <p id="instTxt"></p>
+    <div class="row"><button class="btn" id="instBtn" hidden>Installer appen</button><button class="btn sec" id="instNo">Ikke nå</button></div>
+  </div>
 
   <h2 id="hv">Hvordan er arbeidsdagen din?</h2>
   <div class="tracks" role="group" aria-labelledby="hv">
@@ -100,6 +113,27 @@ details p,details li{color:var(--mute);font-size:15px}
   <div class="settings">
     <button class="tog" id="tSpeak" aria-pressed="false">🔊 Les høyt</button>
     <button class="tog" id="tBeep" aria-pressed="true">🔔 Lyd ved bytte</button>
+  </div>
+
+  <h2>Påminnelser</h2>
+  <div class="card">
+    <p>Få et varsel fra telefonens kalender. Trykker du på lenken i varselet, starter pausen med en gang.</p>
+    <label for="rType">Hva vil du minnes på?</label>
+    <select id="rType">
+      <option value="mikro">Mikropause, 90 sek (fysisk jobb)</option>
+      <option value="hel">Hel pause, 4 min (fysisk jobb)</option>
+      <option value="reis">Reis deg, 2 min (kontor)</option>
+      <option value="p1">Rolig pust, 1 min</option>
+    </select>
+    <fieldset class="times"><legend>Når? Velg ett eller flere tidspunkt</legend>
+      <label><input type="checkbox" value="09:30"> 09:30</label>
+      <label><input type="checkbox" value="11:00" checked> 11:00</label>
+      <label><input type="checkbox" value="13:30" checked> 13:30</label>
+      <label><input type="checkbox" value="15:00"> 15:00</label>
+    </fieldset>
+    <label><input type="checkbox" id="rWeek" checked> Bare hverdager</label>
+    <p><button class="btn" id="rMake">Legg til i kalenderen</button></p>
+    <p class="small">Du får én fil som kalenderen åpner. Påminnelsene vises ikke som opptatt i kalenderen. Du sletter dem i kalenderen når du vil.</p>
   </div>
 
   <h2>Om appen</h2>
@@ -372,7 +406,64 @@ $("pause").onclick=function(){if(!run)return;run.paused=!run.paused;$("pause").t
   var sv=document.querySelector("#stage svg");if(sv&&sv.pauseAnimations){run.paused?sv.pauseAnimations():sv.unpauseAnimations()}};
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&run)close()});
 
+/* ---------- Direktelenke: ?s=mikro åpner rett i pausen ---------- */
+function ready(id){
+  var s=find(id);if(!s)return;
+  run={s:s,i:0,ready:true};
+  $("run").classList.add("on");document.body.style.overflow="hidden";
+  $("dots").innerHTML="";$("ctrl").style.display="none";
+  $("stage").innerHTML='<div class="rname">'+esc(s.n)+'</div><p class="rline">'+esc(s.d)+'</p><p style="margin-top:24px"><button class="btn" id="go" style="min-width:200px;min-height:64px;font-size:22px">▶ Start</button></p>';
+  $("count").textContent=s.n+". Trykk start.";
+  $("go").onclick=function(){start(id)};$("go").focus();
+}
+
+/* ---------- Påminnelser som kalenderfil (ingen server) ---------- */
+function icsEsc(t){return String(t).replace(/\\/g,"\\\\").replace(/[,;]/g,function(c){return"\\"+c}).replace(/\n/g,"\\n")}
+function pad(n){return(n<10?"0":"")+n}
+function makeIcs(){
+  var id=$("rType").value,s=find(id),times=[].slice.call(document.querySelectorAll(".times input:checked")).map(function(i){return i.value});
+  if(!times.length){alert("Velg minst ett tidspunkt.");return}
+  var url=location.origin+location.pathname+"?s="+id,now=new Date(),sd=new Date(now);
+  if($("rWeek").checked){while(sd.getDay()===0||sd.getDay()===6)sd.setDate(sd.getDate()+1)}
+  var d=sd.getFullYear()+pad(sd.getMonth()+1)+pad(sd.getDate()),
+      stamp=now.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),
+      rr=$("rWeek").checked?"RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR":"RRULE:FREQ=DAILY",
+      L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Pausen//NO","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+      "BEGIN:VTIMEZONE","TZID:Europe/Oslo",
+      "BEGIN:DAYLIGHT","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","TZNAME:CEST","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","END:DAYLIGHT",
+      "BEGIN:STANDARD","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","TZNAME:CET","DTSTART:19701025T030000","RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU","END:STANDARD",
+      "END:VTIMEZONE"];
+  times.forEach(function(t,k){
+    L.push("BEGIN:VEVENT","UID:"+stamp+"-"+k+"-"+Math.random().toString(36).slice(2)+"@pausen","DTSTAMP:"+stamp,
+      "DTSTART;TZID=Europe/Oslo:"+d+"T"+t.replace(":","")+"00","DURATION:PT5M",rr,
+      "SUMMARY:"+icsEsc("Pausen: "+s.n),"DESCRIPTION:"+icsEsc("Trykk for å starte: "+url),"URL:"+url,
+      "TRANSP:TRANSPARENT","CLASS:PRIVATE",
+      "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsEsc("Tid for en pause: "+s.n),"TRIGGER:PT0M","END:VALARM","END:VEVENT");
+  });
+  L.push("END:VCALENDAR");
+  var blob=new Blob([L.join("\r\n")+"\r\n"],{type:"text/calendar;charset=utf-8"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="pausen-paaminnelse.ics";document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+}
+$("rMake").onclick=makeIcs;
+
+/* ---------- Installering ---------- */
+var standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true,deferred=null;
+var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+function hideInst(){$("inst").hidden=true}
+if(!standalone&&!st.instNo){
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;
+    $("instTxt").textContent="Installer Pausen på telefonen. Da åpner den med ett trykk, også uten nett.";
+    $("instBtn").hidden=false;$("inst").hidden=false});
+  if(ios){$("instTxt").innerHTML="<b>Legg Pausen på hjemskjermen:</b> Trykk Del-knappen <span aria-hidden=\"true\">⬆︎</span> i Safari, og velg «Legg til på Hjem-skjerm».";$("inst").hidden=false}
+}
+$("instBtn").onclick=function(){if(!deferred)return;deferred.prompt();deferred.userChoice.then(function(){deferred=null;hideInst()})};
+$("instNo").onclick=function(){st.instNo=true;save();hideInst()};
+window.addEventListener("appinstalled",hideInst);
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){})}
+
 renderHome();
+try{var q=new URLSearchParams(location.search).get("s");if(q&&find(q))ready(q)}catch(e){}
 })();
 </script>
 </body>
