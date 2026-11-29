@@ -600,7 +600,8 @@ $("rMake").onclick=makeIcs;
 var standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true,deferred=null;
 var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function hideInst(){$("inst").hidden=true}
-if(!standalone&&!st.instNo){
+var mobile=ios||/Android|Mobile/i.test(navigator.userAgent);
+if(!standalone&&!st.instNo&&mobile){
   window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;
     $("instTxt").textContent="Installer Pausen på telefonen. Da åpner den med ett trykk, også uten nett.";
     $("instBtn").hidden=false;$("inst").hidden=false});
