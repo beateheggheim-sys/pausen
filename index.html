@@ -168,7 +168,7 @@ input[type=text],input:not([type]),input[type=time]{font:inherit;color:var(--ink
     <p><button class="btn sec" id="reset">Slett det som er lagret</button></p>
   </details>
   <p class="small" style="margin-top:24px">Øvelsene bygger på råd fra NHI.no og forskning på korte treningspauser på jobb. De er ikke vurdert av fysioterapeut. Lytt til kroppen, og stopp hvis noe gjør vondt.</p>
-  <p class="small">Versjon 14</p>
+  <p class="small">Versjon 15</p>
 </main>
 
 <section id="bld" class="ovl" role="dialog" aria-modal="true" aria-labelledby="bT">
@@ -654,6 +654,14 @@ renderBank();
 /* ---------- Anonym telling av besøk (GoatCounter) ----------
    Sender bare hvilken side som ble åpnet. Innholdet i egne pauser sendes ikke. */
 (function(){try{
+  if(location.hash==="#toggle-goatcounter"){
+    var on=localStorage.getItem("skipgc")==="t";
+    if(on)localStorage.removeItem("skipgc");else localStorage.setItem("skipgc","t");
+    var m=document.createElement("p");m.className="hint";m.setAttribute("role","status");
+    m.textContent=on?"Besøkene dine på denne enheten telles igjen.":"Besøkene dine på denne enheten telles ikke lenger.";
+    document.querySelector(".lead").after(m);history.replaceState(null,"",location.pathname+location.search);return;
+  }
+  if(localStorage.getItem("skipgc")==="t")return;
   if(location.protocol!=="https:")return;
   var q=new URLSearchParams(location.search),p=location.pathname;
   if(q.get("s"))p+="?s="+encodeURIComponent(q.get("s"));else if(q.get("e"))p+="?egen-pause";

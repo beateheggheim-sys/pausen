@@ -1,6 +1,6 @@
 // Pausen: lagrer appens egne filer på telefonen så den virker uten nett.
 // Ingenting sendes noe sted. Bytt versjon når filene endres.
-var CACHE = "pausen-v14";
+var CACHE = "pausen-v15";
 var FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", function (e) {
