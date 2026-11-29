@@ -601,9 +601,9 @@ var standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matc
 var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function hideInst(){$("inst").hidden=true}
 var mobile=ios||/Android|Mobile/i.test(navigator.userAgent);
-if(!standalone&&!st.instNo&&mobile){
+if(!standalone&&!st.instNo){
   window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;
-    $("instTxt").textContent="Installer Pausen på telefonen. Da åpner den med ett trykk, også uten nett.";
+    $("instTxt").textContent=mobile?"Installer Pausen på telefonen. Da åpner den med ett trykk, også uten nett.":"Vil du ha Pausen som eget program på denne datamaskinen? Den åpner da i eget vindu, også uten nett.";
     $("instBtn").hidden=false;$("inst").hidden=false});
   if(ios){$("instTxt").innerHTML="<b>Legg Pausen på hjemskjermen:</b> Trykk Del-knappen <span aria-hidden=\"true\">⬆︎</span> i Safari, og velg «Legg til på Hjem-skjerm».";$("inst").hidden=false}
 }
