@@ -6,7 +6,6 @@ Demo: korte bevegelses- og pustepauser for arbeidsdagen. Fire spor etter behov: 
 - Ingen telling av besøk, ingen eksterne skrifter, ingen informasjonskapsler. Siden henter ingenting utenfra.
 - GitHub lagrer IP-adressen til besøkende på GitHub Pages av sikkerhetshensyn. Det har appen ingen kontroll over.
 - Valgt spor, innstillinger og antall pauser lagres bare i nettleseren på enheten (localStorage).
-- Øvelsene er ikke gjennomgått av fysioterapeut ennå.
 
 - Service worker (`sw.js`) lagrer appens egne filer så den virker uten nett, og gir installeringsknapp på Android.
 - Påminnelser lages som en kalenderfil (.ics) på telefonen. Ingen server, ingen varsler fra nettsiden.
