@@ -3,7 +3,8 @@
 Demo: korte bevegelses- og pustepauser for arbeidsdagen. Fire spor etter behov: Løsne opp, Mer futt, Ved pulten, Pust og ro. Tips for kontor og for renhold og fysisk jobb.
 
 - Statisk nettside for GitHub Pages. Ingen server.
-- Ingen telling av besøk, ingen eksterne skrifter, ingen informasjonskapsler. Siden henter ingenting utenfra.
+- Ingen eksterne skrifter, ingen informasjonskapsler, ingen skript utenfra.
+- Anonym telling av sidevisninger med GoatCounter (enkle-verktoy.goatcounter.com), via et enkelt bilde-kall. Bare sti og `?s=`-pause telles. Egne pauser telles som `?egen-pause` uten innhold. Åpning fra hjemskjerm merkes `hjemskjerm`.
 - GitHub lagrer IP-adressen til besøkende på GitHub Pages av sikkerhetshensyn. Det har appen ingen kontroll over.
 - Valgt spor, innstillinger og antall pauser lagres bare i nettleseren på enheten (localStorage).
 
